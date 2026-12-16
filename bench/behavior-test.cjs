@@ -31,7 +31,7 @@ function test(name, fn) {
   }
 }
 
-test('工具箱 section 已注册，默认自动模式下核心页保留、第三方页收纳', function () {
+test('工具箱 section 已注册，默认自动模式下原生页保留、第三方页收纳', function () {
   const harness = newHarness()
   const all = harness.raw('settings.section')
   assert.ok(all.some(function (entry) { return entry.options.id === 'toolbox' }), 'toolbox section registered')
@@ -115,10 +115,29 @@ test('全部收纳 / 全部放回', function () {
   const harness = newHarness()
   harness.toolbarButton('全部收纳').props.onClick()
   let visible = idsOf(harness.filtered())
-  assert.deepStrictEqual(visible, ['toolbox'])
+  assert.deepStrictEqual(visible, ['account', 'general', 'models', 'plugins', 'toolbox'])
   harness.toolbarButton('全部放回').props.onClick()
   visible = idsOf(harness.filtered())
   assert.ok(visible.length >= harness.raw('settings.section').length, 'all sections visible after 全部放回')
+  harness.disposePlugin()
+  harness.restoreGlobals()
+})
+
+test('原生设置页（module @deepseek-ai/*）不列进工具箱，也不被折叠', function () {
+  const storage = new Map([['dsh-toolbox.prefs.v1', JSON.stringify({
+    mode: 'auto',
+    overrides: { 'agent-presets': true, 'remote-connection': true },
+  })]])
+  const harness = createHarness({ clientPath: CLIENT, storage: storage })
+  harness.addPages(harness.defaultPages)
+  harness.addPage('agent-presets', 20)
+  harness.addPage('remote-connection', 25)
+  harness.flush()
+  const visible = idsOf(harness.filtered())
+  for (const id of ['agent-presets', 'remote-connection']) {
+    assert.ok(visible.indexOf(id) >= 0, id + ' native page stays visible even with an old override')
+    assert.strictEqual(harness.cardFor(id), undefined, id + ' must not appear in the toolbox')
+  }
   harness.disposePlugin()
   harness.restoreGlobals()
 })

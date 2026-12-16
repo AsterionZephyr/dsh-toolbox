@@ -35,6 +35,9 @@
   （`dsh-toolbox.diag.v1` / `dsh-toolbox.lastApply.v1`）。回归 12/12；
   详见 docs/bugfix-0.2.1.md。真机 UI 仍建议刷新一次后复核。
 
+- **原生设置页排除**（2026-12-17）：`settings.section` 条目的 `module` 以 `@deepseek-ai/` 开头视为 DSH 原生页，
+  不收录、不折叠（自动模式与「全部收纳」都只作用于第三方插件页）；旧 overrides 对原生页失效。回归 17/17。
+
 ## 0. 一句话现状
 
 插件写完了，**已按 bundle 通道装进 desktop profile**，只差 **重启 DSH** 来完成首次加载；
@@ -83,8 +86,8 @@
 ## 3. 设计（用户可见行为）
 
 - 设置侧栏多出一个「工具箱」，order 16（在「插件」之后、「通知」之前）。
-- 默认**自动收纳**：`account / general / models / plugins` 四个核心页留在侧栏，其余插件页（宠物、微信、通知、
-  主题配色、bili、workspace-mover、better-sidebar、dshmarket、技能管理……）全部从侧栏消失，收进工具箱。
+- 默认**自动收纳**：原生页（`account / general / models / plugins / agent-presets / remote-connection` 等，`module` 为 `@deepseek-ai/*`）留在侧栏；
+  第三方插件页（宠物、微信、通知、主题配色、bili、workspace-mover、better-sidebar、dshmarket、技能管理……）全部从侧栏消失，收进工具箱。
 - 工具箱页里每一行一个设置页：`已收纳` ↔ `在侧栏` 胶囊按钮随时切换；已收纳的行点标题**原地展开**，
   直接渲染那一页原本的组件（不是复制一份表单，是同一份组件 + 同一套 `locale/inject/store` 席位）。
 - `全部收纳` / `全部放回` / `自动收纳第三方插件页` 开关；`诊断` 折叠块显示过滤器状态与页数统计。
@@ -101,7 +104,7 @@
 - 为什么可行：外壳导航 `ctx.slots.entries('settings.section')`（`settings-general/lib/client.js:1434`）；
   内容渲染走 `entriesOfSlot()`（`renderer/lib/client.js:1174`），是另一条路，**不受过滤器影响**。
 - 稳定引用：过滤器带 `(账本数组, 折叠集合)` 的缓存，同一状态返回同一数组，不破坏 uSES 的 `getSnapshot` 契约。
-- 原样读取：`readRaw` 保留原实现，工具箱自己列「所有页」时用它，不会被自己的过滤器绕进去。
+- 原样读取：`readRaw` 保留原实现，工具箱自己列「所有第三方插件页」时用它，不会被自己的过滤器绕进去。
 
 ### 4.2 折叠后让导航重算：`nudgeLedger()`
 

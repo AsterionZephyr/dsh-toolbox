@@ -3,6 +3,17 @@ const fs = require('node:fs')
 
 const EMPTY = Object.freeze([])
 
+// Harness-only: the real Loader stamps StoredEntry.module from the registering package.
+// Native DSH pages are the ones whose package starts with @deepseek-ai/.
+const NATIVE_MODULES = {
+  account: '@deepseek-ai/dsh-client-ui-settings-account',
+  general: '@deepseek-ai/dsh-client-ui-settings-general',
+  models: '@deepseek-ai/dsh-client-ui-settings-models',
+  plugins: '@deepseek-ai/dsh-client-ui-plugin-manager',
+  'agent-presets': '@deepseek-ai/dsh-client-ui-agent-preset',
+  'remote-connection': '@deepseek-ai/dsh-client-remote-connection',
+}
+
 function createReact(effectsEnabled) {
   const effects = []
   const state = { enabled: effectsEnabled !== false }
@@ -141,6 +152,7 @@ function makeSlots(withCore) {
         locale: options.locale,
         inject: options.inject,
         store: options.store,
+        module: options.module,
       }
       record.entries = record.entries.concat([entry])
       if (options.name === 'settings.section') {
@@ -251,12 +263,18 @@ function createHarness(options) {
 
   pluginExports.apply(ctx)
 
-  function addPage(id, order, labelKind, component) {
+  function addPage(id, order, labelKind, component, moduleName) {
     const label = labelKind === 'string' ? id.toUpperCase() : function () {
       labelCalls.count += 1
       return id.toUpperCase()
     }
-    slots.register({ name: 'settings.section', id: id, order: order, label: label }, component || function () { return null })
+    slots.register({
+      name: 'settings.section',
+      id: id,
+      order: order,
+      label: label,
+      module: moduleName || NATIVE_MODULES[id] || ('dsh-' + id),
+    }, component || function () { return null })
   }
   function addPages(pages) {
     for (const page of pages) addPage(page[0], page[1], page[2] || 'thunk')
